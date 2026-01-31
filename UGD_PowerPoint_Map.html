@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UGD Project - Field Locations</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #ffffff;
+            overflow: hidden;
+        }
+        
+        /* Launch Screen for PowerPoint */
+        #launch-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            transition: opacity 0.5s ease;
+        }
+        
+        #launch-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .launch-content {
+            text-align: center;
+            color: white;
+            max-width: 600px;
+            padding: 40px;
+        }
+        
+        .launch-content h1 {
+            font-size: 42px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            letter-spacing: -1px;
+        }
+        
+        .launch-content p {
+            font-size: 18px;
+            margin-bottom: 40px;
+            opacity: 0.9;
+            line-height: 1.6;
+        }
+        
+        .launch-button {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 18px 48px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+        }
+        
+        .launch-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+        }
+        
+        .launch-footer {
+            margin-top: 30px;
+            font-size: 14px;
+            opacity: 0.7;
+        }
+        
+        #map {
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        /* Title Card */
+        .title-card {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            padding: 28px 50px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            max-width: 700px;
+            text-align: center;
+        }
+        
+        .title-card h1 {
+            font-size: 26px;
+            font-weight: 600;
+            color: #1a1a1a;
+            letter-spacing: -0.5px;
+            margin-bottom: 6px;
+        }
+        
+        .title-card p {
+            font-size: 15px;
+            color: #666666;
+            font-weight: 400;
+            letter-spacing: 0.2px;
+        }
+        
+        /* Legend Card */
+        .legend-card {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            padding: 24px 28px;
+            border-radius: 14px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            min-width: 240px;
+        }
+        
+        .legend-card h3 {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 16px;
+            letter-spacing: -0.2px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .legend-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .legend-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            margin-right: 12px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+        
+        .legend-label {
+            font-size: 14px;
+            color: #333333;
+            font-weight: 500;
+        }
+        
+        .legend-count {
+            margin-left: auto;
+            font-size: 13px;
+            color: #999999;
+            font-weight: 400;
+        }
+        
+        /* Info Card */
+        .info-card {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            padding: 20px 24px;
+            border-radius: 14px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            max-width: 320px;
+        }
+        
+        .info-card p {
+            font-size: 13px;
+            color: #666666;
+            line-height: 1.6;
+            font-weight: 400;
+        }
+        
+        /* Custom Marker Styling */
+        .custom-marker {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 13px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            border: 3px solid white;
+        }
+        
+        .custom-marker:hover {
+            transform: scale(1.15);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+        }
+        
+        .marker-texas {
+            background: linear-gradient(135deg, #FF6B6B 0%, #EE5A5A 100%);
+        }
+        
+        .marker-wyoming {
+            background: linear-gradient(135deg, #4A90E2 0%, #357ABD 100%);
+        }
+        
+        .marker-montana {
+            background: linear-gradient(135deg, #51CF66 0%, #40C057 100%);
+        }
+        
+        /* Popup Styling */
+        .leaflet-popup-content-wrapper {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            padding: 0;
+        }
+        
+        .leaflet-popup-content {
+            margin: 20px;
+            font-family: 'Inter', sans-serif;
+            min-width: 200px;
+        }
+        
+        .leaflet-popup-tip {
+            background: rgba(255, 255, 255, 0.98);
+            border: 1px solid rgba(0, 0, 0, 0.06);
+        }
+        
+        .popup-title {
+            font-weight: 600;
+            font-size: 16px;
+            color: #1a1a1a;
+            margin-bottom: 10px;
+            letter-spacing: -0.3px;
+        }
+        
+        .popup-detail {
+            font-size: 14px;
+            color: #666666;
+            margin-bottom: 6px;
+            line-height: 1.5;
+        }
+        
+        .popup-detail:last-child {
+            margin-bottom: 0;
+        }
+        
+        .popup-label {
+            font-weight: 500;
+            color: #333333;
+        }
+        
+        /* Zoom Controls */
+        .leaflet-control-zoom {
+            border: 1px solid rgba(0, 0, 0, 0.06) !important;
+            border-radius: 10px !important;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
+        }
+        
+        .leaflet-control-zoom a {
+            background: rgba(255, 255, 255, 0.98) !important;
+            backdrop-filter: blur(10px);
+            color: #333333 !important;
+            font-size: 20px !important;
+            font-weight: 300;
+            border: none !important;
+            transition: all 0.2s ease !important;
+        }
+        
+        .leaflet-control-zoom a:hover {
+            background: #f8f9fa !important;
+            color: #1a1a1a !important;
+        }
+        
+        /* Attribution */
+        .leaflet-control-attribution {
+            background: rgba(255, 255, 255, 0.8) !important;
+            backdrop-filter: blur(10px);
+            font-size: 11px !important;
+            padding: 4px 8px !important;
+            border-radius: 6px !important;
+            margin: 10px !important;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .title-card, .legend-card, .info-card {
+            animation: fadeIn 0.6s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <!-- Launch Screen -->
+    <div id="launch-screen">
+        <div class="launch-content">
+            <h1>UGD Project</h1>
+            <p>Underground Gravity Drainage Technology Assessment</p>
+            <button class="launch-button" onclick="launchMap()">View Interactive Map</button>
+            <div class="launch-footer">5 Candidate Fields Across 3 States</div>
+        </div>
+    </div>
+    
+    <!-- Title Card -->
+    <div class="title-card">
+        <h1>UGD Project Field Locations</h1>
+        <p>Underground Gravity Drainage Technology Assessment</p>
+    </div>
+    
+    <!-- Map Container -->
+    <div id="map"></div>
+    
+    <!-- Legend Card -->
+    <div class="legend-card">
+        <h3>Study Areas</h3>
+        <div class="legend-item">
+            <div class="legend-dot" style="background: linear-gradient(135deg, #FF6B6B 0%, #EE5A5A 100%);"></div>
+            <span class="legend-label">Texas</span>
+            <span class="legend-count">3</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-dot" style="background: linear-gradient(135deg, #4A90E2 0%, #357ABD 100%);"></div>
+            <span class="legend-label">Wyoming</span>
+            <span class="legend-count">1</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-dot" style="background: linear-gradient(135deg, #51CF66 0%, #40C057 100%);"></div>
+            <span class="legend-label">Montana</span>
+            <span class="legend-count">1</span>
+        </div>
+    </div>
+    
+    <!-- Info Card -->
+    <div class="info-card">
+        <p>Field locations are generalized to protect proprietary information. Click markers for additional details.</p>
+    </div>
+    
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        let map;
+        
+        function launchMap() {
+            document.getElementById('launch-screen').classList.add('hidden');
+            setTimeout(initMap, 500);
+        }
+        
+        function initMap() {
+            // Initialize map
+            map = L.map('map', {
+                center: [40.0, -100.0],
+                zoom: 5,
+                zoomControl: true,
+                scrollWheelZoom: true,
+                doubleClickZoom: true,
+                dragging: true,
+                minZoom: 4,
+                maxZoom: 10
+            });
+            
+            // Clean CartoDB Positron basemap
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                attribution: '© OpenStreetMap contributors © CARTO',
+                subdomains: 'abcd',
+                maxZoom: 19
+            }).addTo(map);
+            
+            // Field locations
+            const fields = [
+                {
+                    name: 'Field-1',
+                    coords: [31.9, -99.9],
+                    state: 'Texas',
+                    color: 'texas',
+                    region: 'North Texas',
+                    characteristics: 'Heavy oil candidate, shallow depth'
+                },
+                {
+                    name: 'Field-2',
+                    coords: [29.5, -98.5],
+                    state: 'Texas',
+                    color: 'texas',
+                    region: 'South Texas',
+                    characteristics: 'Mature field, enhanced recovery potential'
+                },
+                {
+                    name: 'Field-3',
+                    coords: [30.0, -95.5],
+                    state: 'Texas',
+                    color: 'texas',
+                    region: 'East Texas',
+                    characteristics: 'High permeability, optimal reservoir conditions'
+                },
+                {
+                    name: 'Field-4',
+                    coords: [43.0, -107.5],
+                    state: 'Wyoming',
+                    color: 'wyoming',
+                    region: 'Central Wyoming',
+                    characteristics: 'Tensleep formation, proven reserves'
+                },
+                {
+                    name: 'Field-5',
+                    coords: [47.0, -110.0],
+                    state: 'Montana',
+                    color: 'montana',
+                    region: 'Central Montana',
+                    characteristics: 'Shallow reservoir, accessible infrastructure'
+                }
+            ];
+            
+            // Create markers
+            fields.forEach(field => {
+                const customIcon = L.divIcon({
+                    className: 'custom-div-icon',
+                    html: `<div class="custom-marker marker-${field.color}"></div>`,
+                    iconSize: [36, 36],
+                    iconAnchor: [18, 18],
+                    popupAnchor: [0, -18]
+                });
+                
+                const marker = L.marker(field.coords, { 
+                    icon: customIcon,
+                    riseOnHover: true
+                }).addTo(map);
+                
+                const popupContent = `
+                    <div class="popup-title">${field.name}</div>
+                    <div class="popup-detail"><span class="popup-label">State:</span> ${field.state}</div>
+                    <div class="popup-detail"><span class="popup-label">Region:</span> ${field.region}</div>
+                    <div class="popup-detail"><span class="popup-label">Characteristics:</span> ${field.characteristics}</div>
+                    <div class="popup-detail" style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #eee; font-size: 13px; color: #999;">
+                        UGD Technology Candidate
+                    </div>
+                `;
+                
+                marker.bindPopup(popupContent, {
+                    maxWidth: 280,
+                    className: 'custom-popup'
+                });
+                
+                marker.on('mouseover', function() {
+                    this.openPopup();
+                });
+            });
+            
+            // Fit bounds
+            const group = L.featureGroup(fields.map(f => L.marker(f.coords)));
+            map.fitBounds(group.getBounds(), {
+                padding: [80, 80],
+                maxZoom: 6
+            });
+        }
+        
+        // Auto-launch after 1 second (or click button)
+        // Uncomment the line below for auto-launch:
+        // setTimeout(launchMap, 1000);
+    </script>
+</body>
+</html>
